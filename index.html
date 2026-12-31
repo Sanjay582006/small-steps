@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Small Steps — Task List</title>
+<style>
+:root { color-scheme: light; font-family: system-ui, sans-serif; background: #f3f6fb; color: #17233a; }
+body { margin: 0; padding: 2rem 1rem; }
+main { max-width: 38rem; margin: auto; background: white; border-radius: 1rem; padding: 1.5rem; box-shadow: 0 10px 35px #182c4b1a; }
+h1 { margin: 0 0 .25rem; } p { color: #53627b; }
+form { display: flex; gap: .5rem; margin: 1.5rem 0; }
+input[type=text] { flex: 1; min-width: 0; padding: .7rem; border: 1px solid #aebacd; border-radius: .5rem; font: inherit; }
+button { padding: .6rem .9rem; border: 0; border-radius: .5rem; background: #314ec1; color: white; font: inherit; cursor: pointer; }
+ul { list-style: none; margin: 0; padding: 0; }
+li { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .7rem 0; border-bottom: 1px solid #e2e8f0; }
+label { display: flex; align-items: center; gap: .6rem; }
+.done { text-decoration: line-through; color: #667085; }
+</style>
+</head>
+<body>
+<main>
+<h1>Small Steps</h1>
+<p>A simple task list stored in this browser.</p>
+<form id="form">
+<input id="input" type="text" aria-label="New task"
+placeholder="What needs doing?" maxlength="200" required>
+<button>Add</button>
+</form>
+<ul id="list" aria-label="Tasks"></ul>
+<p id="status" role="status"></p>
+</main>
+<script>
+"use strict";
+const formEl = document.getElementById("form");
+const inputEl = document.getElementById("input");
+const listel = document.getElementById("list");
+const notice = document.getElementById("status");
+let tasks = [];
+try {
+  tasks = JSON.parse(localStorage.getItem("small-steps") || "[]");
+  if (!Array.isArray(tasks)) tasks = [];
+} catch (error) {
+  notice.textContent = "Storage unavailable or invalid.";
+}
+function save() {
+  try { localStorage.setItem("small-steps", JSON.stringify(tasks)); }
+  catch (error) { notice.textContent = "Tasks could not be saved."; }
+  render();
+}
+function render() {
+  listel.replaceChildren();
+  tasks.forEach((task, index) => {
+    const item = document.createElement("li");
+    const label = document.createElement("label");
+    const check = document.createElement("input");
+    const name = document.createElement("span");
+    const remove = document.createElement("button");
+    check.type = "checkbox";
+    check.checked = task.done;
+    name.textContent = task.text;
+    name.className = task.done ? "done" : "";
+    name.style.overflowWrap = "anywhere";
+    check.onchange = () => { task.done = check.checked; save(); };
+    remove.type = "button";
+    remove.textContent = "Delete";
+    remove.setAttribute("aria-label", "Delete " + task.text);
+    remove.onclick = () => { tasks.splice(index, 1); save(); };
+    label.append(check, name);
+    item.append(label, remove);
+    listel.append(item);
+  });
+}
+formEl.addEventListener("submit", event => {
+  event.preventDefault();
+  const value = inputEl.value.trim();
+  if (!value) return;
+  tasks.push({ text: value, done: false });
+  inputEl.value = "";
+  save();
+  inputEl.focus();
+});
+render();
+</script>
+</body>
+</html>
